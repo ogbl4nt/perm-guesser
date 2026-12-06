@@ -4,36 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Угадай Пермь</title>
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css?v=payop-3">
 </head>
 <body>
 <main id="lobby" class="menu show">
-  <div class="hero-image" aria-hidden="true"></div>
-  <div class="hero-light" aria-hidden="true"></div>
-  <section class="intro" aria-labelledby="game-title">
-    <h1 id="game-title">Угадай<br>Пермь</h1>
-    <p>Пять панорам. Сколько мест узнаешь?</p>
-    <div class="departure">
-      <button class="primary start" id="startBtn" disabled>Загрузка карт…</button>
-      <div class="mode-control">
-        <button class="glass mode-trigger" id="modeToggle" aria-expanded="false" aria-controls="modePicker">
-          <span><small>Режим игры</small><b id="modeName"></b></span><i class="chevron" aria-hidden="true"></i>
-        </button>
-        <section class="glass settings" id="modePicker" aria-label="Режим игры" hidden>
-          <div class="mode-list" id="modes"></div>
-          <div class="time-options" id="timeRow" hidden></div>
-          <label class="sound-option"><input id="soundToggle" type="checkbox"> Звуки игры</label>
-        </section>
+  <header class="mast">
+    <a class="brand" href="#hero" aria-label="Perm.gss, главная"><i class="brand-pin" aria-hidden="true"></i>perm<span>.gss</span></a>
+    <nav aria-label="Навигация по игре">
+      <a href="#modePicker">Режимы игры</a>
+      <button class="rules-link" type="button">Как играть</button>
+    </nav>
+    <label class="sound-option"><input id="soundToggle" type="checkbox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="muted-icon" d="m16 9 6 6m0-6-6 6"/><path class="sound-waves" d="M15 8q5 4 0 8m3-11q8 7 0 14"/></svg>
+      <span>Звук <b id="soundState">выкл.</b></span>
+    </label>
+  </header>
+  <section class="hero-shell" id="hero" aria-labelledby="game-title">
+    <div class="hero-field">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div class="hero-art" aria-hidden="true">
+        <div class="prop prop-pin"><img src="art/pin.webp" alt=""></div>
+        <div class="prop prop-bus"><img src="art/bus.webp" alt=""></div>
+        <div class="prop prop-bridge"><img src="art/bridge.webp" alt=""></div>
+        <div class="prop prop-compass"><img src="art/compass.webp" alt=""></div>
+      </div>
+      <div class="coord coord-top" aria-hidden="true">58°01′ с. ш.</div><div class="coord coord-bottom" aria-hidden="true">56°14′ в. д.</div>
+      <div class="intro">
+        <div class="edition"><i aria-hidden="true"></i> Геоигра по панорамам</div>
+        <h1 id="game-title">Как хорошо<br>ты знаешь<br><span class="sticker">Пермь?</span></h1>
+        <p>Осмотрись на улице и поставь метку на карте.<br>Чем ближе к месту, тем больше очков.</p>
       </div>
     </div>
-    <p class="warn" id="mapWarning" role="status" hidden></p>
+    <div class="departure">
+      <button class="primary start" id="startBtn" data-start>Начать игру</button>
+      <a class="mode-trigger" id="modeToggle" href="#modePicker" aria-label="Выбрать режим игры"><span id="modeName">Свободный</span><i class="chevron" aria-hidden="true"></i></a>
+    </div>
   </section>
+  <p class="warn" id="mapWarning" role="status" hidden></p>
+  <section class="mode-section" id="modePicker" aria-labelledby="mode-title">
+    <div class="mode-heading"><h2 id="mode-title">Режимы игры</h2><span>5 раундов <i></i> до 25 000 очков</span></div>
+    <div class="mode-list" id="modes"></div>
+    <div class="time-options" id="timeRow" hidden></div>
+    <button class="primary mode-start" data-start>Начать игру</button>
+  </section>
+  <dialog id="rules" aria-labelledby="rulesTitle">
+    <form method="dialog"><button class="close-dialog" aria-label="Закрыть">×</button></form>
+    <img src="art/pin.webp" width="56" height="70" alt="">
+    <h2 id="rulesTitle">Как играть</h2>
+    <ol><li><b>Осмотрись</b><p>Найди знакомые детали на панораме. В свободном режиме можно пройти дальше по улице.</p></li>
+    <li><b>Поставь метку</b><p>Раскрой карту и отметь, где начался раунд. Один раз за игру можно попросить подсказку.</p></li>
+    <li><b>Проверь себя</b><p>Нажми «Ответить». Попадание ближе 30 метров приносит 5 000 очков. В партии пять раундов.</p></li></ol>
+    <form method="dialog"><button class="primary">Понятно</button></form>
+  </dialog>
 </main>
 
 <main id="game" aria-label="Игра" tabindex="-1">
   <div id="pano"></div>
   <div id="shield"></div>
-  <div id="cover"><div><strong>Кадр исчез</strong><p>Отметь место на карте.</p></div></div>
+  <div id="cover"><div><strong>Время просмотра вышло</strong><p>Отметь место на карте.</p></div></div>
   <button id="leave" class="glass">В меню</button>
   <canvas id="compass" class="glass" width="600" height="92" aria-label="Компас"></canvas>
   <div id="hud" class="glass">
@@ -84,6 +112,7 @@
   </section>
 </main>
 
+<script defer src="lobby-art.js"></script>
 <script src="game-zone-data.js"></script>
 <script src="game-zone.js"></script>
 <script>
@@ -93,10 +122,10 @@ const ROUNDS = 5, MAX_POINTS = 5000, SCORE_SCALE_M = 2500;
 const CENTER = [58.0105, 56.2330];
 const SEEDS = [[58.0102,56.2293],[58.0107,56.2447],[58.0113,56.2527],[58.0176,56.2455],[58.0143,56.2325],[58.0097,56.2350]]; // запас на случай сбоя поиска
 const MODES = {
-  free:  {n:'Свободный', d:'Двигайся и осматривайся без таймера.', move:true, rot:true},
-  spin:  {n:'На месте', d:'Поворачивай камеру и приближай с одной точки.', move:false, rot:true},
-  frame: {n:'Один кадр', d:'Угадай место по неподвижному ракурсу.', move:false, rot:false},
-  timed: {n:'На время', d:'Двигайся и осматривайся до конца отсчёта.', move:true, rot:true}
+  free:  {n:'Свободный', d:'Гуляй по улицам без таймера.', move:true, rot:true},
+  spin:  {n:'На месте', d:'Осмотри всё с одной точки.', move:false, rot:true},
+  frame: {n:'Один кадр', d:'Узнай место по одному ракурсу.', move:false, rot:false},
+  timed: {n:'На время', d:'Найди ориентир до конца отсчёта.', move:true, rot:true}
 };
 const LIMITS = [5, 10, 30, 60, 90];
 
@@ -109,6 +138,9 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
 const dist = (a, b) => ymaps.coordSystem.geo.getDistance(a, b);
+const plural = new Intl.PluralRules('ru');
+const pointWords = {one:'очко', few:'очка', many:'очков', other:'очка'};
+const fmtPoints = points => points.toLocaleString('ru-RU') + ' ' + pointWords[plural.select(points)];
 const fmtDist = d => d == null ? 'нет ответа' : d < 1000 ? Math.round(d) + ' м' : (d / 1000).toFixed(2).replace('.', ',') + ' км';
 const fmtTime = s => s == null ? '∞' : String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 const fmtClock = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
@@ -120,31 +152,26 @@ function recordKey(mode){
 }
 
 /* ===== Лобби ===== */
-const picker = $('modePicker');
-const toggle = $('modeToggle');
-function setPicker(open){
-  picker.hidden = !open;
-  toggle.setAttribute('aria-expanded', open);
-}
-toggle.onclick = () => setPicker(picker.hidden);
-document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.mode-control')) setPicker(false);
-});
-picker.addEventListener('keydown', e => {
-  if (e.key === 'Escape'){ setPicker(false); toggle.focus(); }
-});
-$('lobby').addEventListener('pointermove', e => {
-  const style = $('lobby').style;
-  style.setProperty('--light-x', e.clientX + 'px');
-  style.setProperty('--light-y', e.clientY + 'px');
-});
-
+document.querySelector('.rules-link').onclick = () => $('rules').showModal();
+$('rules').addEventListener('click', e => { if (e.target === $('rules')) {
+  const box = e.target.getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) e.target.close();
+} });
+const modePaths = {
+  free: 'm3 9 6-4 6 4 6-4v12l-6 4-6-4-6 4z M9 5v12m6-8v12',
+  spin: 'M6 7c-2 1-3 3-3 5 0 4 4 7 9 7s9-3 9-7c0-3-3-6-7-7m1-3-3 3 3 3 M12 11v3',
+  frame: 'M3 9V5h5m8 0h5v4m0 6v4h-5m-8 0H3v-4 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  timed: 'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M9 2h6m-3 0v4m6 2 2-2m-8 8 3-4'
+};
 function renderLobby(){
   const rec = store.get('pg_rec', {});
   $('modeName').textContent = MODES[cur.mode].n;
   $('modes').innerHTML = Object.entries(MODES).map(([k, m]) => {
     const best = Number(rec[recordKey(k)]);
-    return `<button data-k="${k}" aria-pressed="${cur.mode === k}"><span><b>${m.n}</b><small>${m.d}${best > 0 ? ' Рекорд: ' + best : ''}</small></span><span class="radio"></span></button>`;
+    return `<button data-k="${k}" aria-pressed="${cur.mode === k}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${modePaths[k]}"/></svg>
+      <span class="radio" aria-hidden="true"></span><b>${m.n}</b><small>${m.d}</small>
+      ${best > 0 ? '<small class="record">Рекорд · ' + best.toLocaleString('ru-RU') + '</small>' : ''}</button>`;
   }).join('');
   $('timeRow').hidden = cur.mode !== 'timed';
 }
@@ -154,7 +181,7 @@ $('modes').onclick = e => {
   cur.mode = button.dataset.k;
   renderLobby();
   if (cur.mode === 'timed') $('timeLimit').focus();
-  else { setPicker(false); toggle.focus(); }
+  else $('modes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
 };
 $('timeRow').innerHTML = `<div class="range-row"><label for="timeLimit">Время на раунд</label><output id="timeOutput" for="timeLimit"></output></div>
   <input id="timeLimit" type="range" min="0" max="4" step="1" value="3">
@@ -168,18 +195,57 @@ function updateTime(){
 }
 $('timeLimit').oninput = e => { cur.time = LIMITS[e.target.valueAsNumber]; updateTime(); };
 $('hardDeadline').onchange = e => { cur.deadline = e.target.checked; renderLobby(); };
-function warnMaps(message){
-  $('mapWarning').textContent = message;
-  $('mapWarning').hidden = false;
-  $('startBtn').textContent = 'Играть';
-}
-if (location.protocol === 'file:') warnMaps('Открой игру по HTTP, чтобы загрузить карты и панорамы.');
 updateTime();
-
-const mapsTimeout = setTimeout(() => warnMaps('Карты Яндекса ещё не загрузились. Если ожидание затянулось, обнови страницу.'), 12000);
-const s = document.createElement('script');
-s.src = `https://api-maps.yandex.ru/2.1/?apikey=${API_KEY}&lang=ru_RU`;
-s.onload = () => ymaps.ready(() => {
+let mapsAttempt = 0;
+let mapsPending = false;
+let mapsScript;
+let mapsTimeout;
+const startButtons = document.querySelectorAll('[data-start]');
+function setStartState(text, pending = false){
+  for (const button of startButtons){
+    button.textContent = text;
+    button.disabled = pending;
+  }
+}
+function loadMapsForGame(event){
+  if (ready) return newGame();
+  if (mapsPending) return;
+  const attempt = ++mapsAttempt;
+  mapsPending = true;
+  $('mapWarning').hidden = true;
+  const warningAnchor = event.currentTarget.closest('.hero-shell') || event.currentTarget;
+  setStartState('Загрузка карт…', true);
+  function failed(){
+    if (attempt !== mapsAttempt || !mapsPending) return;
+    clearTimeout(mapsTimeout);
+    mapsPending = false;
+    $('mapWarning').textContent = 'Не удалось подключиться к Яндекс Картам. Проверь интернет и попробуй ещё раз.';
+    warningAnchor.after($('mapWarning'));
+    $('mapWarning').hidden = false;
+    setStartState('Попробовать снова');
+  }
+  function loaded(){
+    if (!window.ymaps || typeof ymaps.ready !== 'function') return failed();
+    ymaps.ready(() => {
+      if (attempt !== mapsAttempt || !mapsPending) return;
+      try { initMaps(); } catch { failed(); return; }
+      clearTimeout(mapsTimeout);
+      mapsPending = false;
+      ready = true;
+      setStartState('Начать игру');
+      newGame();
+    });
+  }
+  mapsTimeout = setTimeout(failed, 15000);
+  if (window.ymaps?.ready) return loaded();
+  mapsScript?.remove();
+  mapsScript = document.createElement('script');
+  mapsScript.src = `https://api-maps.yandex.ru/2.1/?apikey=${API_KEY}&lang=ru_RU`;
+  mapsScript.onload = loaded;
+  mapsScript.onerror = failed;
+  document.head.appendChild(mapsScript);
+}
+function initMaps(){
   mini = new ymaps.Map('minimap', {center:CENTER, zoom:11, controls:[], behaviors:['default', 'scrollZoom']}, {suppressMapOpenBlock:true, yandexMapDisablePoiInteractivity:true});
   mini.events.add('click', e => {
     if (locked) return;
@@ -199,15 +265,7 @@ s.onload = () => ymaps.ready(() => {
       mini.setCenter(center, zoom);
     }
   }).observe($('minimap'));
-  clearTimeout(mapsTimeout);
-  $('mapWarning').hidden = true;
-  ready = true; $('startBtn').disabled = false; $('startBtn').textContent = 'Играть';
-});
-s.onerror = () => {
-  clearTimeout(mapsTimeout);
-  warnMaps('Не удалось загрузить карты Яндекса. Проверь подключение и обнови страницу.');
-};
-document.head.appendChild(s);
+}
 
 /* ===== Точки: колода из points.json (собирается collector.html из OpenStreetMap) ===== */
 let POINTS = null;
@@ -328,19 +386,22 @@ function playSound(name){
   }
 }
 $('soundToggle').checked = soundEnabled;
+$('soundState').textContent = soundEnabled ? 'вкл.' : 'выкл.';
 $('soundToggle').onchange = e => {
   soundEnabled = e.target.checked;
+  $('soundState').textContent = soundEnabled ? 'вкл.' : 'выкл.';
   store.set('pg_sound', soundEnabled);
   unlockAudio();
 };
 
 /* ===== Игра ===== */
 function newGame(){
+  if ($('rules').open) $('rules').close();
   unlockAudio();
   usedHint = false;
   gid++; round = 0; total = 0; results = []; jobs = []; used = []; sumMs = 0; roundStart = 0;
   $('score').textContent = 0; $('clock').textContent = '0:00';
-  setPicker(false);
+
   $('lobby').classList.remove('show'); $('result').classList.remove('show');
   $('game').classList.add('show');
   $('game').focus();
@@ -384,7 +445,7 @@ async function nextRound(){
     if (my !== gid) return;
     destroyPlayer();
     $('spinner').hidden = true; $('backBtn').hidden = false;
-    $('loadmsg').textContent = 'Не удалось открыть панораму. Проверь подключение и разрешённый адрес сайта для Яндекс Карт.';
+    $('loadmsg').textContent = 'Не удалось открыть панораму. Проверь подключение и попробуй ещё раз.';
     $('backBtn').focus();
   };
   try {
@@ -472,7 +533,7 @@ function drawResults(index = null){
   $('fRows').querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', i === index));
   $('overviewBtn').setAttribute('aria-pressed', overview);
   $('attemptTitle').textContent = overview ? 'Все раунды' : 'Раунд ' + (index + 1);
-  $('rDist').textContent = (overview ? total : r.pts).toLocaleString('ru-RU') + ' очков';
+  $('rDist').textContent = fmtPoints(overview ? total : r.pts);
   $('attemptStats').textContent = overview
     ? 'Выбери раунд, чтобы посмотреть его отдельно'
     : (r.timedOut ? 'Время вышло' : fmtDist(r.d)) + ' · ' + fmtSec(r.ms);
@@ -512,12 +573,12 @@ function showResult(final, newRecord = false){
   $('ans').disabled = true;
   $('roundActions').hidden = final;
   $('finalActions').hidden = !final;
-  $('resultTitle').textContent = final ? 'Пять попыток' : `Раунд ${round} завершён`;
+  $('resultTitle').textContent = final ? 'Итоги игры' : `Раунд ${round} завершён`;
   const pc = total / (ROUNDS * MAX_POINTS);
   const grade = Math.max(0, Math.min(9, Math.round(pc * 10) - 1));
   const summary = final ? ` · ${Math.round(pc * 100)}% · ${GRADES[grade]}${newRecord ? ' · Новый рекорд' : ''}` : '';
-  $('resultScore').textContent = (final ? total : results.at(-1).pts).toLocaleString('ru-RU') + ' очков';
-  $('resultSummary').textContent = `${final ? 'Из ' + ROUNDS * MAX_POINTS : 'Всего ' + total + ' очков'} · ${fmtClock(sumMs)} · ${modeLabel()}${summary}`;
+  $('resultScore').textContent = fmtPoints(final ? total : results.at(-1).pts);
+  $('resultSummary').textContent = `${final ? 'Из ' + (ROUNDS * MAX_POINTS).toLocaleString('ru-RU') : 'Всего ' + fmtPoints(total)} · ${fmtClock(sumMs)} · ${modeLabel()}${summary}`;
   $('nextBtn').textContent = round >= ROUNDS ? 'Итоги игры' : `Раунд ${round + 1}`;
   $('shareBtn').textContent = 'Скопировать результат';
   $('fRows').innerHTML = Array.from({length:ROUNDS}, (_, i) => {
@@ -587,7 +648,7 @@ function drawCompass(){
 })();
 
 /* ===== Кнопки ===== */
-$('startBtn').onclick = () => ready && newGame();
+for (const button of startButtons) button.onclick = loadMapsForGame;
 $('againBtn').onclick = newGame;
 $('menuBtn').onclick = quit;
 $('leave').onclick = quit;
