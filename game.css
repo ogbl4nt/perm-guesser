@@ -257,3 +257,14 @@ dialog .primary { width:100% }
 .departure > button { min-height:54px; padding-inline:clamp(12px,2.2vw,28px); font-size:clamp(14px,1.4vw,17px) }
 #modeName { display:block; font-size:12px; font-weight:500 }
 .hero-shell { margin-bottom:40px }
+
+.result-detail aside { display:flex; flex-direction:column }
+#roundActions { margin-top:auto; padding-top:16px }
+
+@media(max-width:600px){ .mast nav a[href="duel.html"] { display:inline } .mast { flex-wrap:wrap } }
+
+.theme-label {display:block;font-weight:650;margin-bottom:6px}
+#themeSelect {width:100%;margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;color:var(--ink);background:white}
+#modeName {white-space:normal;max-width:16em}
+
+#themeInfo {margin:-6px 0 16px;font-size:13px;color:var(--muted)}

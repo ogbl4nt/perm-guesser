@@ -1,0 +1,11 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Онлайн-дуэль · Угадай Пермь</title><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="duel.css"></head>
+<body><main class="arena"><header><a href="./">← В меню</a><label><input id="sound" type="checkbox"> Звук</label></header>
+<h1>Онлайн-дуэль</h1><p id="status" role="status"></p><p id="error" role="alert"></p>
+<section id="entry"><label>Твой ник <input id="nick" maxlength="24" autocomplete="nickname" required></label>
+<button id="enter" class="primary">Создать комнату</button>
+<details><summary>Войти по коду из письма</summary><label><input id="linkGuest" type="checkbox"> Привязать почту к текущему гостю</label><label>Почта <input type="email" id="email" autocomplete="email"></label><button id="send">Получить код</button>
+<label>Код <input id="otp" inputmode="numeric" autocomplete="one-time-code"></label><button id="verify">Подтвердить</button></details></section>
+<section id="room" hidden><strong id="health"></strong><p id="time" aria-live="off"></p><button id="invite">Скопировать приглашение</button>
+<div id="view" hidden></div><div id="map" hidden></div><p id="summary"></p>
+<button id="skip" hidden>Заменить недоступную панораму</button><button id="readyBtn" class="primary" hidden>Готов</button><button id="guessBtn" class="primary" hidden>Ответить</button><button id="exitBtn">Выйти из комнаты</button></section>
+</main><script src="maps-config.js"></script><script src="duel-config.js"></script><script type="module" src="duel.js"></script></body></html>

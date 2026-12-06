@@ -11,6 +11,7 @@
   <header class="mast">
     <a class="brand" href="#hero" aria-label="Perm.gss, главная"><i class="brand-pin" aria-hidden="true"></i>perm<span>.gss</span></a>
     <nav aria-label="Навигация по игре">
+      <a href="duel.html">Онлайн-дуэль</a>
       <button type="button" data-open-modes aria-haspopup="dialog" aria-controls="modePicker">Режимы игры</button>
       <button class="rules-link" type="button">Как играть</button>
     </nav>
@@ -44,6 +45,9 @@
   <dialog class="mode-section" id="modePicker" aria-labelledby="mode-title">
     <form method="dialog"><button class="close-dialog" aria-label="Закрыть">×</button></form>
     <div class="mode-heading"><h2 id="mode-title">Режимы игры</h2><span>5 раундов <i></i> до 25 000 очков</span></div>
+    <label class="theme-label" for="themeSelect">Набор локаций</label>
+    <select id="themeSelect"><option value="all">Вся Пермь</option><option value="kama">Два берега Камы</option><option value="tram">Пермь на трамвае</option><option value="yards">Дворы и промзоны</option></select>
+    <p id="themeInfo" hidden><span></span> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
     <div class="mode-list" id="modes"></div>
     <div class="time-options" id="timeRow" hidden></div>
     <form method="dialog"><button class="primary">Готово</button></form>
@@ -91,10 +95,7 @@
   <section id="result" class="results" aria-labelledby="resultTitle">
     <div class="results-heading">
       <div><h2 id="resultTitle" tabindex="-1"></h2><strong id="resultScore"></strong><p id="resultSummary"></p></div>
-      <div class="result-actions" id="roundActions">
-        <button class="outline" id="roundMenuBtn">В меню</button>
-        <button class="primary" id="nextBtn">Дальше</button>
-      </div>
+
       <div class="result-actions" id="finalActions" hidden>
         <button class="outline" id="overviewBtn" aria-pressed="false">Все точки</button>
         <button class="outline" id="shareBtn">Скопировать результат</button>
@@ -108,17 +109,23 @@
       <aside>
         <h3 id="attemptTitle"></h3><strong id="rDist"></strong><p id="attemptStats"></p>
         <ul><li id="guessLegend"><i class="legend chosen"></i>Твоя метка</li><li><i class="legend actual"></i>Точка раунда</li></ul>
+      <div class="result-actions" id="roundActions">
+        <button class="outline" id="roundMenuBtn">В меню</button>
+        <button class="primary" id="nextBtn">Дальше</button>
+      </div>
       </aside>
     </div>
   </section>
 </main>
 
 <script defer src="lobby-art.js"></script>
+<script src="maps-config.js"></script>
 <script src="game-zone-data.js"></script>
 <script src="game-zone.js"></script>
+<script src="theme-geo.js"></script>
 <script>
 /* ===== Настройки ===== */
-const API_KEY = '51f19f71-fa7d-4f14-b75d-075c2d389e1e';
+
 const ROUNDS = 5, MAX_POINTS = 5000, SCORE_SCALE_M = 2500;
 const CENTER = [58.0105, 56.2330];
 const SEEDS = [[58.0102,56.2293],[58.0107,56.2447],[58.0113,56.2527],[58.0176,56.2455],[58.0143,56.2325],[58.0097,56.2350]]; // запас на случай сбоя поиска
@@ -147,10 +154,20 @@ const fmtTime = s => s == null ? '∞' : String(Math.floor(s / 60)).padStart(2, 
 const fmtClock = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const fmtSec = ms => ms < 59500 ? Math.round(ms / 1000) + ' с' : fmtClock(ms);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function recordKey(mode){
+function baseRecordKey(mode){
   if (mode === 'timed') return `timed:move:${cur.time}:${cur.deadline ? 'deadline' : 'view'}`;
   return mode === 'free' ? 'free0' : mode;
 }
+
+function recordKey(mode){
+  const key=baseRecordKey(mode);
+  return cur.theme==='all'?key:cur.theme+':'+key;
+}
+const themes={all:'Вся Пермь',kama:'Два берега Камы',tram:'Пермь на трамвае',yards:'Дворы и промзоны'};
+cur.theme=store.get('pg_theme','all');
+if(!Object.hasOwn(themes,cur.theme))cur.theme='all';
+$('themeSelect').value=cur.theme;
+$('themeSelect').onchange=e=>{cur.theme=e.target.value;store.set('pg_theme',cur.theme);renderLobby();};
 
 /* ===== Лобби ===== */
 document.querySelectorAll('[data-open-modes]').forEach(button => {
@@ -172,7 +189,9 @@ const modePaths = {
 };
 function renderLobby(){
   const rec = store.get('pg_rec', {});
-  $('modeName').textContent = MODES[cur.mode].n;
+  $('themeInfo').hidden=cur.theme==='all';
+  $('themeInfo').querySelector('span').textContent=({kama:'Три старта на левом берегу и два на правом',tram:'Улицы у трамвайных путей',yards:'Три жилых проезда и две промышленные территории'})[cur.theme]||'';
+  $('modeName').textContent = MODES[cur.mode].n + (cur.theme==='all'?'':' · '+themes[cur.theme]);
   $('modes').innerHTML = Object.entries(MODES).map(([k, m]) => {
     const best = Number(rec[recordKey(k)]);
     return `<button data-k="${k}" aria-pressed="${cur.mode === k}">
@@ -289,7 +308,35 @@ function drawCard(pts){   // колода: пока не пройдены все
   return pts[i];
 }
 const locate = c => ymaps.panorama.locate(c, {layer:'yandex#panorama'}).then(a => a[0] || null, () => null);
-async function findPoint(used){
+let cataloguePromise,themeRounds;
+function roundGroups(theme){
+  if(theme==='kama')return shuffle(['left','left','right','right','left']);
+  if(theme==='yards')return shuffle(['yard','yard','industry','industry','yard']);
+  return Array(ROUNDS).fill('tram');
+}
+async function themePoint(group,used){
+  cataloguePromise??=fetch('theme-points.json',{cache:'no-cache'}).then(r=>{
+    if(!r.ok)throw Error('Не удалось загрузить подборки');
+    return r.json();
+  }).catch(e=>{cataloguePromise=null;throw e;});
+  const [data,points]=await Promise.all([cataloguePromise,loadPoints()]);
+  const active=new Set(points.map(String));
+  const candidates=data.groups[group].filter(c=>active.has(String(c.p)) && !used.some(u=>dist(u,c.p)<440));
+  const historyKey='pg_theme_deck:'+group;
+  const history=store.get(historyKey,[]);
+  const order=shuffle(candidates).sort((a,b)=>history.indexOf(String(a.p))-history.indexOf(String(b.p)));
+  for(const {p:c,key} of order){
+    const p=await locate(c),pos=p?.getPosition().slice(0,2);
+    if(!PermGameZone.contains(pos)||dist(c,pos)>60||used.some(u=>dist(u,pos)<500))continue;
+    if(!ThemeGeo.matches(pos,group,data.shapes[key]))continue;
+    used.push(pos);
+    store.set(historyKey,[...history.filter(k=>k!==String(c)&&active.has(k)),String(c)]);
+    return {p,pos};
+  }
+  throw Error('Нет подходящей панорамы в подборке');
+}
+async function findPoint(used,index){
+  if(cur.theme!=='all')return themePoint(themeRounds[index],used);
   const pts = await loadPoints();
   for (let t = 0; t < 12 && pts.length; t++){
     const c = drawCard(pts), p = await locate(c);
@@ -308,7 +355,7 @@ async function findPoint(used){
 }
 function job(i){
   if (!jobs[i]){
-    jobs[i] = findPoint(used);
+    jobs[i] = findPoint(used,i);
     jobs[i].catch(() => {}); // Ошибка предварительного поиска обрабатывается при открытии раунда.
   }
   return jobs[i];
@@ -365,6 +412,7 @@ $('hintBtn').onclick = () => {
 let soundEnabled = store.get('pg_sound', false) === true;
 let audio;
 const tones = {
+  tick: [[710,.065]],
   marker: [[510, .05]],
   answer: [[430, .08], [620, .1]],
   near: [[520, .075], [660, .075], [880, .13]],
@@ -403,6 +451,7 @@ $('soundToggle').onchange = e => {
 
 /* ===== Игра ===== */
 function newGame(){
+  themeRounds=roundGroups(cur.theme);
   if ($('rules').open) $('rules').close();
   unlockAudio();
   usedHint = false;
@@ -488,6 +537,8 @@ function runTimer(){
   expiresAt = roundStart + cur.time * 1000;
   const tick = () => {
     const left = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+    if (left > 0 && left <= 15 && left !== previous) playSound('tick');
+    previous = left;
     $('timer').textContent = fmtTime(left);
     $('timer').classList.toggle('low', left <= 10);
     if (left > 0) return;
@@ -600,7 +651,7 @@ function showResult(final, newRecord = false){
 }
 
 function modeLabel(){
-  const name = MODES[cur.mode].n;
+  const name = MODES[cur.mode].n + (cur.theme==='all'?'':' · '+themes[cur.theme]);
   return cur.mode === 'timed' ? `${name}, ${cur.time} с${cur.deadline ? ' с ответом до конца отсчёта' : ''}` : name;
 }
 

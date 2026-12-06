@@ -1,0 +1,10 @@
+body {overflow:auto;background:#f4f7fc;color:#10243f}
+.arena {max-width:980px;margin:auto;padding:20px}
+.arena header {display:flex;justify-content:space-between;margin-bottom:24px}
+.arena section {padding:20px;background:white;border-radius:20px}
+.arena button,.arena input {padding:10px 14px;border:1px solid #bdcbe0;border-radius:10px}
+.arena label,.arena details,.arena p {margin:10px 0}
+.arena details label {display:block}
+#view {height:45vh} #map {height:32vh;margin:12px 0}
+#error {color:#963025} #time {font-variant-numeric:tabular-nums}
+@media(max-width:600px){.arena {padding:12px}.arena section {padding:12px}}
