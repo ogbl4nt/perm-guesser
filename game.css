@@ -37,7 +37,7 @@ h1,h2,p,ol,ul { margin: 0 }
 .menu:hover .hero-light { --glow-size: 430px; opacity: .86 }
 .intro { padding: 0 0 clamp(58px,10vh,130px) 7vw; width: max-content; }
 .intro h1 { font-size: clamp(84px,9vw,160px); line-height: .84; font-weight: 750; letter-spacing: -.082em; text-shadow: 0 8px 44px #05081060; }
-.intro p { margin: 25px 0 26px; font-size: clamp(17px,1.52vw,22px); color: #f0f3ff; font-weight: 450; text-shadow: 0 2px 12px #080b14 }
+.intro p { margin: clamp(36px,3vw,48px) 0 26px; font-size: clamp(17px,1.52vw,22px); color: #f0f3ff; font-weight: 450; text-shadow: 0 2px 12px #080b14 }
 .departure { display: flex; gap: 10px; align-items: stretch }
 .primary,.outline { border-radius: 99px; font-weight: 700; padding: 12px 21px; min-height: 43px; white-space: nowrap; }
 .primary {
@@ -171,7 +171,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); out
   .hero-image { background-position:center,center,57% center }
   .intro { padding:0 16px max(34px,env(safe-area-inset-bottom)) }
   .intro h1 { font-size:clamp(64px,13vw,96px) }
-  .intro p { margin:18px 0 }
+  .intro p { margin:30px 0 18px }
   .departure { position:relative }
   .mode-control { position:static }
   .settings { left:0; width:min(320px,calc(100vw - 32px)); max-height:calc(100dvh - 125px) }
