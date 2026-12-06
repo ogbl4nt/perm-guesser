@@ -145,12 +145,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); out
 .outline { background:#dee8ff16; border:1px solid #e8f5ff32 }
 .outline:hover { background:#dee8ff28 }
 #timer.low { color:#ff8795 }
-#mini { right:var(--edge); bottom:var(--edge); width:var(--map-width,304px); height:var(--map-height,220px); transition:none }
-#mini.expanded { width:var(--map-expanded-width,min(580px,60vw)); height:var(--map-expanded-height,min(440px,65dvh)) }
-#mini:not(.resizing) { transition:width .34s cubic-bezier(.2,.8,.2,1),height .34s cubic-bezier(.2,.8,.2,1) }
+#mini { right:16px; bottom:16px; width:min(260px,calc(100vw - 32px)); height:150px; grid-template-rows:28px 1fr auto }
+#mini[data-size="1"] { width:min(720px,92vw,calc(100vw - 32px)); height:min(500px,64dvh) }
+@media (hover: hover) and (pointer: fine) {
+  #mini[data-size="0"]:is(:hover,:has(#miniTg:focus-visible)) {
+    width:min(720px,92vw,calc(100vw - 32px)); height:min(500px,64dvh);
+  }
+}
+#mini[data-size="2"] { width:min(1080px,calc(100vw - 32px)); height:min(750px,96dvh,calc(100dvh - 32px)) }
+#mini { transition:width .34s cubic-bezier(.2,.8,.2,1),height .34s cubic-bezier(.2,.8,.2,1) }
 #mini .answer-head { gap:8px; padding:0 3px }
 .answer-head b { margin-right:auto }
-#mapGrip { touch-action:none; cursor:nwse-resize; min-width:32px; min-height:30px }
 #result { z-index:12; overflow:auto; padding-top:clamp(28px,8vh,95px) }
 .result-detail aside { overflow:auto }
 .result-detail h3 { margin:0 }
@@ -174,12 +179,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); out
   .start { padding-inline:19px }
   #hud { width:210px; padding:7px 10px }
   #compass { top:85px; width:150px; height:30px }
-  #tools { bottom:calc(var(--map-height,180px) + 2 * var(--edge)) }
-  #game:has(#mini.expanded) #tools { bottom:calc(var(--map-expanded-height,min(420px,56dvh)) + 2 * var(--edge)) }
-  #mini,#mini.expanded { width:auto; left:var(--edge) }
-  #mini { height:var(--map-height,180px) }
-  #mini.expanded { height:var(--map-expanded-height,min(420px,56dvh)) }
-  #mapGrip { cursor:ns-resize }
+  #tools { bottom:calc(150px + 2 * var(--edge)) }
+  #game:has(#mini[data-size="1"]) #tools { bottom:calc(min(500px,64dvh) + 32px) }
+  #game:has(#mini[data-size="2"]) #tools { bottom:calc(min(750px,96dvh,100dvh - 32px) + 32px) }
   #result { padding:20px 12px }
   .results-heading { align-items:flex-start; flex-direction:column; padding-bottom:12px }
   .result-actions { flex-wrap:wrap }
@@ -208,9 +210,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); out
 .answer-actions { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px }
 .answer-actions button { min-width:0; padding-inline:8px; font-size:clamp(12px,1.3vw,15px) }
 #hintBtn:disabled { opacity:.62 }
-#mapGrip { font-size:16px }
 .sound-option { display:flex; align-items:center; gap:8px; padding:9px 10px 6px; font-size:13px }
 #soundToggle { accent-color:var(--red) }
 .legend { display:inline-block; width:12px; height:12px; border:2px solid #fff; box-shadow:0 0 0 1px #25354c }
 .legend.chosen { background:var(--red); border-radius:50% }
 .legend.actual { background:#263c62; border-radius:2px }
+
+.answer-actions button { min-height:32px; padding-block:5px }
+#resultScore { display:block; font-size:clamp(24px,3vw,42px); color:#ffb7c0; margin-top:8px }
+#overviewBtn[aria-pressed=true] { border-color:#ffa1ae }

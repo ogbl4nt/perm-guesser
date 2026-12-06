@@ -45,9 +45,7 @@
   </div>
   <div id="mini" class="answer glass">
     <div class="answer-head">
-      <button id="mapGrip" type="button" aria-label="Размер карты ответа" aria-describedby="resizeHelp">↖</button>
-      <span class="sr-only" id="resizeHelp">Потяни за ручку или нажимай стрелки для изменения размера.</span>
-      <b>Карта ответа</b><button id="miniTg" type="button" aria-controls="minimap">Развернуть</button>
+      <button id="miniTg" type="button" aria-controls="minimap" aria-expanded="false">Развернуть</button><b>Карта ответа</b>
     </div>
     <div id="minimap" class="map" aria-label="Карта ответа"></div>
     <div class="answer-actions">
@@ -63,12 +61,13 @@
   </div>
   <section id="result" class="results" aria-labelledby="resultTitle">
     <div class="results-heading">
-      <div><h2 id="resultTitle" tabindex="-1"></h2><p id="resultSummary"></p></div>
+      <div><h2 id="resultTitle" tabindex="-1"></h2><strong id="resultScore"></strong><p id="resultSummary"></p></div>
       <div class="result-actions" id="roundActions">
         <button class="outline" id="roundMenuBtn">В меню</button>
         <button class="primary" id="nextBtn">Дальше</button>
       </div>
       <div class="result-actions" id="finalActions" hidden>
+        <button class="outline" id="overviewBtn" aria-pressed="false">Все точки</button>
         <button class="outline" id="shareBtn">Скопировать результат</button>
         <button class="outline" id="menuBtn">В меню</button>
         <button class="primary" id="againBtn">Играть ещё</button>
@@ -97,7 +96,7 @@ const MODES = {
   free:  {n:'Свободный', d:'Двигайся и осматривайся без таймера.', move:true, rot:true},
   spin:  {n:'На месте', d:'Поворачивай камеру и приближай с одной точки.', move:false, rot:true},
   frame: {n:'Один кадр', d:'Угадай место по неподвижному ракурсу.', move:false, rot:false},
-  timed: {n:'На время', d:'Осмотрись до конца отсчёта.', move:false, rot:true}
+  timed: {n:'На время', d:'Двигайся и осматривайся до конца отсчёта.', move:true, rot:true}
 };
 const LIMITS = [5, 10, 30, 60, 90];
 
@@ -116,7 +115,7 @@ const fmtClock = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 
 const fmtSec = ms => ms < 59500 ? Math.round(ms / 1000) + ' с' : fmtClock(ms);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function recordKey(mode){
-  if (mode === 'timed') return `timed:${cur.time}:${cur.deadline ? 'deadline' : 'view'}`;
+  if (mode === 'timed') return `timed:move:${cur.time}:${cur.deadline ? 'deadline' : 'view'}`;
   return mode === 'free' ? 'free0' : mode;
 }
 
@@ -252,68 +251,19 @@ function job(i){
 
 /* ===== Размер карты ответа ===== */
 const mapPanel = $('mini');
-const mapGrip = $('mapGrip');
-const smallScreen = matchMedia('(max-width:700px)');
-const mapSizes = store.get('pg_map_sizes', {});
-let resizeDrag;
-function syncMapSize(){
-  const mobile = smallScreen.matches;
-  const edge = parseFloat(getComputedStyle(mapPanel).right) || 12;
-  const maxWidth = Math.max(175, innerWidth - edge * 2);
-  const maxHeight = Math.max(120, innerHeight - (mobile ? 125 : 105));
-  const size = mapSizes[mobile ? 'mobile' : 'desktop'] || {};
-  const width = Math.min(maxWidth, Math.max(220, size.width || 304));
-  const height = Math.min(maxHeight, Math.max(142, size.height || (mobile ? 180 : 220)));
-  mapPanel.style.setProperty('--map-width', width + 'px');
-  mapPanel.style.setProperty('--map-height', height + 'px');
-  mapPanel.style.setProperty('--map-expanded-width', Math.min(maxWidth, Math.max(width, 580)) + 'px');
-  mapPanel.style.setProperty('--map-expanded-height', Math.min(maxHeight, Math.max(height, 440)) + 'px');
+const hoverMap = matchMedia('(hover: hover) and (pointer: fine)');
+const mapButton = $('miniTg');
+let mapSize = 0;
+function setMapSize(size){
+  mapSize = size;
+  mapPanel.dataset.size = size;
+  mapButton.setAttribute('aria-expanded', size !== 0);
+  mapButton.textContent = size === 2 ? (hoverMap.matches ? 'Уменьшить' : 'Свернуть')
+    : size === 1 || hoverMap.matches ? 'Увеличить' : 'Развернуть';
 }
-
-function expandMap(open){
-  mapPanel.classList.toggle('expanded', open);
-  $('miniTg').setAttribute('aria-expanded', open);
-  $('miniTg').textContent = open ? 'Свернуть' : 'Развернуть';
-}
-
-function resizeMap(width, height){
-  const key = smallScreen.matches ? 'mobile' : 'desktop';
-  mapSizes[key] = {width, height};
-  expandMap(false);
-  syncMapSize();
-}
-mapGrip.addEventListener('pointerdown', e => {
-  if (resizeDrag || e.button !== 0) return;
-  const {width, height} = mapPanel.getBoundingClientRect();
-  resizeDrag = {id:e.pointerId, x:e.clientX, y:e.clientY, width, height};
-  mapPanel.classList.add('resizing');
-  mapGrip.setPointerCapture(e.pointerId);
-});
-mapGrip.addEventListener('pointermove', e => {
-  if (resizeDrag?.id !== e.pointerId) return;
-  resizeMap(resizeDrag.width + resizeDrag.x - e.clientX, resizeDrag.height + resizeDrag.y - e.clientY);
-  const key = smallScreen.matches ? 'mobile' : 'desktop';
-  const size = mapSizes[key];
-  size.width = mapPanel.offsetWidth;
-  size.height = mapPanel.offsetHeight;
-});
-mapGrip.addEventListener('lostpointercapture', () => {
-  resizeDrag = null;
-  mapPanel.classList.remove('resizing');
-  store.set('pg_map_sizes', mapSizes);
-});
-mapGrip.addEventListener('keydown', e => {
-  const horizontal = e.key === 'ArrowLeft' ? 20 : e.key === 'ArrowRight' ? -20 : 0;
-  const vertical = e.key === 'ArrowUp' ? 20 : e.key === 'ArrowDown' ? -20 : 0;
-  if (!vertical && (!horizontal || smallScreen.matches)) return;
-  e.preventDefault();
-  resizeMap(mapPanel.offsetWidth + horizontal, mapPanel.offsetHeight + vertical);
-  const key = smallScreen.matches ? 'mobile' : 'desktop';
-  mapSizes[key] = {width:mapPanel.offsetWidth, height:mapPanel.offsetHeight};
-  store.set('pg_map_sizes', mapSizes);
-});
-$('miniTg').onclick = () => expandMap(!mapPanel.classList.contains('expanded'));
-window.addEventListener('resize', syncMapSize);
+mapButton.onclick = () => setMapSize(hoverMap.matches ? (mapSize === 2 ? 0 : 2) : (mapSize + 1) % 3);
+hoverMap.addEventListener('change', () => setMapSize(0));
+setMapSize(0);
 
 /* ===== Подсказка и звуки ===== */
 let usedHint = false, hintCircle;
@@ -394,7 +344,6 @@ function newGame(){
   $('lobby').classList.remove('show'); $('result').classList.remove('show');
   $('game').classList.add('show');
   $('game').focus();
-  syncMapSize();
   const mode = MODES[cur.mode];
   $('shield').className = mode.move ? 'free' : mode.rot ? '' : 'lock';
   $('homeBtn').hidden = !mode.move;
@@ -421,7 +370,7 @@ async function nextRound(){
   if (hintCircle){ mini.geoObjects.remove(hintCircle); hintCircle = null; }
   setHintState(false, 'Подсказка доступна после загрузки панорамы.');
   mini.setCenter(CENTER, 11);
-  expandMap(false);
+  setMapSize(0);
   $('cover').classList.remove('show'); $('result').classList.remove('show');
   $('game').focus();
   $('route').innerHTML = Array.from({length:ROUNDS}, (_, i) =>
@@ -515,22 +464,45 @@ function ensureResMap(){
   resMap.container.fitToViewport();
 }
 
-function selectAttempt(index){
+let resultView = 0;
+function drawResults(index = null){
+  const overview = index === null;
   const r = results[index];
-  const buttons = [...$('fRows').querySelectorAll('button')];
-  buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
-  $('attemptTitle').textContent = 'Раунд ' + (index + 1);
-  $('rDist').textContent = r.timedOut ? 'Время вышло' : fmtDist(r.d);
-  $('attemptStats').textContent = `${r.pts} из ${MAX_POINTS} очков · ${fmtSec(r.ms)}`;
-  $('guessLegend').hidden = !r.g;
+  const view = ++resultView;
+  $('fRows').querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  $('overviewBtn').setAttribute('aria-pressed', overview);
+  $('attemptTitle').textContent = overview ? 'Все раунды' : 'Раунд ' + (index + 1);
+  $('rDist').textContent = (overview ? total : r.pts).toLocaleString('ru-RU') + ' очков';
+  $('attemptStats').textContent = overview
+    ? 'Выбери раунд, чтобы посмотреть его отдельно'
+    : (r.timedOut ? 'Время вышло' : fmtDist(r.d)) + ' · ' + fmtSec(r.ms);
+  const pairs = overview ? results : [r];
+  $('guessLegend').hidden = !pairs.some(item => item.g);
   resMap.geoObjects.removeAll();
-  resMap.geoObjects.add(new ymaps.Placemark(r.t, {hintContent:'Точка раунда'}, {preset:'islands#darkBlueCircleIcon'}));
-  if (r.g){
-    resMap.geoObjects.add(new ymaps.Placemark(r.g, {hintContent:'Твоя метка'}, {preset:'islands#redCircleIcon'}));
-    resMap.geoObjects.add(new ymaps.Polyline([r.g, r.t], {}, {strokeColor:'#f23550', strokeWidth:3, strokeStyle:'dash'}));
+  const positions = [];
+  for (const [i, item] of pairs.entries()){
+    const n = overview ? i + 1 : index + 1;
+    const label = overview ? String(n) : '';
+    positions.push(item.t);
+    resMap.geoObjects.add(new ymaps.Placemark(item.t, {iconContent:label, hintContent:'Раунд ' + n + ' · Точка раунда'}, {preset:'islands#darkBlueCircleIcon'}));
+    if (item.g){
+      positions.push(item.g);
+      resMap.geoObjects.add(new ymaps.Placemark(item.g, {iconContent:label, hintContent:'Раунд ' + n + ' · Твоя метка'}, {preset:'islands#redCircleIcon'}));
+      resMap.geoObjects.add(new ymaps.Polyline([item.g, item.t], {}, {strokeColor:'#f23550', strokeWidth:3, strokeStyle:'dash'}));
+    }
   }
-  if (r.d != null && r.d > 5) resMap.setBounds(ymaps.util.bounds.fromPoints([r.g, r.t]), {checkZoomRange:true, zoomMargin:36});
-  else resMap.setCenter(r.t, 16);
+  if (positions.every(p => dist(p, positions[0]) <= 5)){
+    resMap.setCenter(positions[0], 12);
+    return;
+  }
+  const margin = Math.min(60, Math.floor(Math.min($('resmap').clientWidth, $('resmap').clientHeight) / 5));
+  Promise.resolve(resMap.setBounds(ymaps.util.bounds.fromPoints(positions), {
+    checkZoomRange:true, zoomMargin:margin, duration:0
+  })).then(() => {
+    if (view === resultView && resMap.getZoom() > 13) resMap.setZoom(13);
+  }).catch(() => {
+    if (view === resultView) resMap.setCenter(positions[0], 12);
+  });
 }
 const GRADES = ['Перепутал Пермь с Парижем', 'Заблудился на Компросе', 'Турист без навигатора', 'Кама — это где-то рядом?', 'Пермяк на каникулах', 'Стажёр в такси', 'Знаешь, где автобус не ходит', 'Гроза маршруток', 'Живой навигатор', 'Медведь Перми: ты и есть город'];
 
@@ -544,17 +516,18 @@ function showResult(final, newRecord = false){
   const pc = total / (ROUNDS * MAX_POINTS);
   const grade = Math.max(0, Math.min(9, Math.round(pc * 10) - 1));
   const summary = final ? ` · ${Math.round(pc * 100)}% · ${GRADES[grade]}${newRecord ? ' · Новый рекорд' : ''}` : '';
-  $('resultSummary').textContent = `${total} из ${ROUNDS * MAX_POINTS} очков · ${fmtClock(sumMs)} · ${modeLabel()}${summary}`;
+  $('resultScore').textContent = (final ? total : results.at(-1).pts).toLocaleString('ru-RU') + ' очков';
+  $('resultSummary').textContent = `${final ? 'Из ' + ROUNDS * MAX_POINTS : 'Всего ' + total + ' очков'} · ${fmtClock(sumMs)} · ${modeLabel()}${summary}`;
   $('nextBtn').textContent = round >= ROUNDS ? 'Итоги игры' : `Раунд ${round + 1}`;
   $('shareBtn').textContent = 'Скопировать результат';
   $('fRows').innerHTML = Array.from({length:ROUNDS}, (_, i) => {
     const r = results[i];
     return `<button data-attempt="${i}" ${r ? '' : 'disabled'} aria-label="Раунд ${i + 1}"><span class="stop">${i + 1}</span>
-      <span class="attempt-body"><strong>${r ? r.d === null ? '—' : fmtDist(r.d) : '—'} </strong>
-      <span class="measure"><i style="width:${(r?.pts || 0) / MAX_POINTS * 100}%"></i></span><small>${r ? r.pts + ' оч.' : '—'}</small></span></button>`;
+      <span class="attempt-body"><strong>${r ? r.pts.toLocaleString('ru-RU') + ' оч.' : '—'}</strong>
+      <span class="measure"><i style="width:${(r?.pts || 0) / MAX_POINTS * 100}%"></i></span><small>${r ? r.timedOut ? 'Время вышло' : fmtDist(r.d) : '—'}</small></span></button>`;
   }).join('');
   ensureResMap();
-  selectAttempt(final ? 0 : round - 1);
+  drawResults(final ? null : round - 1);
   $('resultTitle').focus({preventScroll:true});
 }
 
@@ -622,9 +595,10 @@ $('ans').onclick = () => submit();
 $('backBtn').onclick = quit;
 $('roundMenuBtn').onclick = quit;
 $('nextBtn').onclick = nextRound;
+$('overviewBtn').onclick = () => drawResults();
 $('fRows').onclick = e => {
   const button = e.target.closest('button[data-attempt]');
-  if (button && !button.disabled) selectAttempt(Number(button.dataset.attempt));
+  if (button && !button.disabled) drawResults(Number(button.dataset.attempt));
 };
 $('homeBtn').onclick = () => { if (player && startPano) player.setPanorama(startPano); };
 $('shareBtn').onclick = () => {
