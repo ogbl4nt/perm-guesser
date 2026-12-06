@@ -59,7 +59,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 3px solid #2
 .edition { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:600; background:#06297f; color:#f4f9ff; margin-bottom:18px }
 .edition i { width:7px; height:7px; border-radius:50%; background:#96e6ff }
 .intro h1 { font-size:clamp(67px,min(7.7vw,10.9vh),152px); font-weight:700; letter-spacing:-.075em; line-height:.90 }
-.sticker { display:inline-block; position:relative; margin:4px 0 7px; color:#08172c; transform:rotate(-5deg); font-weight:800; font-style:italic; letter-spacing:-.095em; z-index:0; paint-order:stroke fill; -webkit-text-stroke:.115em white; filter:drop-shadow(0 5px 0 #003c9f66) }
+.sticker { display:inline-block; position:relative; margin:4px 0 7px; color:#08172c; transform:rotate(-5deg); font-weight:800; font-style:italic; letter-spacing:.015em; z-index:0; paint-order:stroke fill; -webkit-text-stroke:.035em white; filter:drop-shadow(0 5px 0 #003c9f66) }
 .intro p { margin:18px auto 0; font-size:clamp(14px,1.15vw,19px); line-height:1.4; color:#f5faff; letter-spacing:-.018em }
 .departure { position:absolute; bottom:0; left:50%; transform:translate(-50%,42%); display:flex; align-items:stretch; gap:5px; padding:6px; border-radius:19px; background:#fff; box-shadow:0 6px 22px #122e621e; white-space:nowrap }
 .primary,.outline,.mode-trigger { min-height:44px; padding:11px 20px; border-radius:12px; font-size:14px; font-weight:650; display:inline-flex; align-items:center; justify-content:center; gap:11px; transition:transform .16s,background .16s }
@@ -249,3 +249,11 @@ dialog .primary { width:100% }
 
 
 @media (max-width:380px) { .sound-option span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) } }
+
+#modePicker { width:min(760px,calc(100% - 24px)); margin:auto; padding:clamp(18px,4vw,32px) }
+#modePicker .mode-heading { padding-right:32px }
+#modePicker .mode-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#modePicker form:last-child { margin-top:18px }
+.departure > button { min-height:54px; padding-inline:clamp(12px,2.2vw,28px); font-size:clamp(14px,1.4vw,17px) }
+#modeName { display:block; font-size:12px; font-weight:500 }
+.hero-shell { margin-bottom:40px }

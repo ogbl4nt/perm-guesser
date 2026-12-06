@@ -11,7 +11,7 @@
   <header class="mast">
     <a class="brand" href="#hero" aria-label="Perm.gss, главная"><i class="brand-pin" aria-hidden="true"></i>perm<span>.gss</span></a>
     <nav aria-label="Навигация по игре">
-      <a href="#modePicker">Режимы игры</a>
+      <button type="button" data-open-modes aria-haspopup="dialog" aria-controls="modePicker">Режимы игры</button>
       <button class="rules-link" type="button">Как играть</button>
     </nav>
     <label class="sound-option"><input id="soundToggle" type="checkbox">
@@ -37,16 +37,17 @@
     </div>
     <div class="departure">
       <button class="primary start" id="startBtn" data-start>Начать игру</button>
-      <a class="mode-trigger" id="modeToggle" href="#modePicker" aria-label="Выбрать режим игры"><span id="modeName">Свободный</span><i class="chevron" aria-hidden="true"></i></a>
+      <button class="mode-trigger" id="modeToggle" type="button" data-open-modes aria-haspopup="dialog" aria-controls="modePicker"><span>Выбор режима<small id="modeName">Свободный</small></span><i class="chevron" aria-hidden="true"></i></button>
     </div>
   </section>
   <p class="warn" id="mapWarning" role="status" hidden></p>
-  <section class="mode-section" id="modePicker" aria-labelledby="mode-title">
+  <dialog class="mode-section" id="modePicker" aria-labelledby="mode-title">
+    <form method="dialog"><button class="close-dialog" aria-label="Закрыть">×</button></form>
     <div class="mode-heading"><h2 id="mode-title">Режимы игры</h2><span>5 раундов <i></i> до 25 000 очков</span></div>
     <div class="mode-list" id="modes"></div>
     <div class="time-options" id="timeRow" hidden></div>
-    <button class="primary mode-start" data-start>Начать игру</button>
-  </section>
+    <form method="dialog"><button class="primary">Готово</button></form>
+  </dialog>
   <dialog id="rules" aria-labelledby="rulesTitle">
     <form method="dialog"><button class="close-dialog" aria-label="Закрыть">×</button></form>
     <img src="art/pin.webp" width="56" height="70" alt="">
@@ -152,6 +153,12 @@ function recordKey(mode){
 }
 
 /* ===== Лобби ===== */
+document.querySelectorAll('[data-open-modes]').forEach(button => {
+  button.onclick = () => {
+    $('modePicker').showModal();
+    $('modes').querySelector('[aria-pressed=true]').focus();
+  };
+});
 document.querySelector('.rules-link').onclick = () => $('rules').showModal();
 $('rules').addEventListener('click', e => { if (e.target === $('rules')) {
   const box = e.target.getBoundingClientRect();
