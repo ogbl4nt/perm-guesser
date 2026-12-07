@@ -1,11 +1,118 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Онлайн-дуэль · Угадай Пермь</title><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="duel.css"></head>
-<body><main class="arena"><header><a href="./">← В меню</a><label><input id="sound" type="checkbox"> Звук</label></header>
-<h1>Онлайн-дуэль</h1><p id="status" role="status"></p><p id="error" role="alert"></p>
-<section id="entry"><label>Твой ник <input id="nick" maxlength="24" autocomplete="nickname" required></label>
-<button id="enter" class="primary">Создать комнату</button>
-<details><summary>Войти по коду из письма</summary><label><input id="linkGuest" type="checkbox"> Привязать почту к текущему гостю</label><label>Почта <input type="email" id="email" autocomplete="email"></label><button id="send">Получить код</button>
-<label>Код <input id="otp" inputmode="numeric" autocomplete="one-time-code"></label><button id="verify">Подтвердить</button></details></section>
-<section id="room" hidden><strong id="health"></strong><p id="time" aria-live="off"></p><button id="invite">Скопировать приглашение</button>
-<div id="view" hidden></div><div id="map" hidden></div><p id="summary"></p>
-<button id="skip" hidden>Заменить недоступную панораму</button><button id="readyBtn" class="primary" hidden>Готов</button><button id="guessBtn" class="primary" hidden>Ответить</button><button id="exitBtn">Выйти из комнаты</button></section>
-</main><script src="maps-config.js"></script><script src="duel-config.js"></script><script type="module" src="duel.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дуэль · Угадай Пермь</title>
+<link rel="stylesheet" href="duel.css">
+</head>
+<body>
+
+<!-- ===== Вход ===== -->
+<main id="entry" class="screen">
+  <header class="app-bar">
+    <a class="brand" href="./"><i class="brand-pin" aria-hidden="true"></i>perm<span>.gss</span></a>
+    <label class="sound-toggle"><input id="sound" type="checkbox"> Звук</label>
+  </header>
+  <div class="entry-card">
+    <div class="duel-badge"><span class="vs">VS</span></div>
+    <h1>Дуэль</h1>
+    <p class="lead">Кто лучше знает Пермь? Сыграйте вдвоём на одних панорамах. Чья метка ближе — тот наносит урон.</p>
+    <label class="field">Твой ник
+      <input id="nick" maxlength="24" autocomplete="nickname" placeholder="Например, Медведь" required>
+    </label>
+    <button id="enter" class="btn btn-primary btn-lg">Создать комнату</button>
+    <details class="otp">
+      <summary>Войти по коду из письма</summary>
+      <label class="check"><input id="linkGuest" type="checkbox"> Привязать почту к текущему гостю</label>
+      <label class="field">Почта <input type="email" id="email" autocomplete="email" placeholder="you@example.com"></label>
+      <button id="send" class="btn" type="button">Получить код</button>
+      <label class="field">Код <input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="6 цифр"></label>
+      <button id="verify" class="btn" type="button">Подтвердить</button>
+    </details>
+    <p id="status" role="status" class="status"></p>
+    <p id="error" role="alert" class="error"></p>
+  </div>
+</main>
+
+<!-- ===== Ожидание соперника ===== -->
+<main id="waiting" class="screen" hidden>
+  <header class="app-bar">
+    <a class="brand" href="./"><i class="brand-pin" aria-hidden="true"></i>perm<span>.gss</span></a>
+  </header>
+  <div class="entry-card center">
+    <div class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1>Ждём соперника</h1>
+    <p class="lead">Отправь другу ссылку на комнату. Игра начнётся, как только он зайдёт и нажмёт «Готов».</p>
+    <button id="invite" class="btn btn-primary btn-lg">Скопировать ссылку</button>
+    <button id="exitWaiting" class="btn btn-ghost">Выйти</button>
+  </div>
+</main>
+
+<!-- ===== Игра ===== -->
+<main id="game" hidden>
+  <div id="pano"></div>
+
+  <header id="topbar">
+    <button id="leave" class="pill" title="Покинуть дуэль" aria-label="Покинуть дуэль">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+    <div id="roundPill" class="pill round">Раунд&nbsp;<b id="roundNum">1</b></div>
+    <div id="hpPanel">
+      <div class="hp-row" id="hpOpp"></div>
+      <div class="hp-row you" id="hpYou"></div>
+    </div>
+  </header>
+
+  <div id="compass" aria-hidden="true">
+    <svg viewBox="0 0 100 100">
+      <circle class="dial-ring" cx="50" cy="50" r="45"></circle>
+      <g id="compassDial">
+        <text class="cardinal n" x="50" y="20" text-anchor="middle">С</text>
+        <text class="cardinal e" x="80" y="54" text-anchor="middle">В</text>
+        <text class="cardinal s" x="50" y="91" text-anchor="middle">Ю</text>
+        <text class="cardinal w" x="20" y="54" text-anchor="middle">З</text>
+      </g>
+      <path class="needle" d="M50 15 L56 50 L44 50 Z"></path>
+      <circle class="needle-dot" cx="50" cy="50" r="3.4"></circle>
+    </svg>
+  </div>
+
+  <button id="homeBtn" class="float-btn" title="Вернуться к старту" aria-label="Вернуться к старту" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14m0-2a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/><path d="M12 8v4l2.6 2.6"/></svg>
+  </button>
+
+  <aside id="guessPanel" data-size="0">
+    <div class="guess-head">
+      <b>Карта</b>
+      <button id="miniTg" type="button" aria-expanded="false" aria-controls="minimap">Развернуть</button>
+    </div>
+    <div id="minimap" class="map" aria-label="Карта ответа"></div>
+    <div class="guess-actions">
+      <button id="guessBtn" class="btn btn-primary" disabled>Отгадать</button>
+    </div>
+  </aside>
+
+  <div id="playStatus" class="play-status" hidden></div>
+
+  <div id="overlay" hidden>
+    <div class="overlay-card" id="overlayContent"></div>
+  </div>
+
+  <div id="resultOverlay" hidden>
+    <div class="result-card">
+      <h2 id="resultTitle"></h2>
+      <div id="resultMap" class="map"></div>
+      <div class="result-players" id="resultPlayers"></div>
+      <div class="result-actions">
+        <button id="nextBtn" class="btn btn-primary">Дальше</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="maps-config.js"></script>
+<script src="duel-config.js"></script>
+<script src="duel.js"></script>
+</body>
+</html>
