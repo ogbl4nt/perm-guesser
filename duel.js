@@ -341,6 +341,7 @@ async function render() {
   showScreen('game');
 
   renderTopBar(s);
+  $('compass').hidden = s.phase !== 'play';
 
   // Панель карты-ответа видна только во время игры
   $('guessPanel').hidden = s.phase !== 'play' || !s.target;
