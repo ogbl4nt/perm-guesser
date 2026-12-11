@@ -66,9 +66,14 @@ $('verify').onclick = () => wrapped(async () => {
 });
 
 async function action(action, extra = {}) {
-  const next = await check(client.rpc('duel_action', { action, room: room || null, turn: state?.n || 0, ...extra }));
-  room = next.id; state = next; offset = Date.parse(next.now) - Date.now();
+  const started = Date.now();
+  const next = await check(client.rpc('duel_action', { action, room: room || null, turn: state?.turn_token ?? state?.n ?? 0, ...extra }));
+  room = next.id; state = next; offset = Date.parse(next.now) - (started + Date.now()) / 2;
   await render();
+}
+
+function deadlinePassed(s = state) {
+  return !!(s && s.ends && Date.parse(s.ends) - offset <= Date.now());
 }
 
 /* ===== Вход и комната ===== */
@@ -91,23 +96,17 @@ async function leaveRoom() {
 }
 $('leave').onclick = leaveRoom;
 $('exitWaiting').onclick = leaveRoom;
-async function newRoom() {
-  await wrapped(async () => {
-    room = null;
-    await action('create', { nickname: localStorage.getItem('pg_duel_nick') || 'Игрок' });
-    history.replaceState(null, '', '?room=' + room);
-  });
-}
 
 /* Делегирование кнопок в оверлее */
-$('overlayContent').addEventListener('click', e => {
+$('game').addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const a = btn.dataset.action;
   if (a === 'ready') wrapped(() => action('ready'));
   else if (a === 'skip') wrapped(() => action('skip'));
-  else if (a === 'again') newRoom();
-  else if (a === 'menu') location.href = './';
+  else if (a === 'invite') { navigator.clipboard.writeText(location.href).then(() => btn.textContent = 'Скопировано', () => btn.textContent = location.href); }
+  else if (a === 'rematch') wrapped(() => action('rematch'));
+  else if (a === 'menu') { sessionStorage.setItem('duel-lobby', room); render(); }
 });
 
 /* ===== Яндекс Карты ===== */
@@ -191,9 +190,10 @@ function drawCompass() {
 }
 
 $('guessBtn').onclick = () => {
-  if (guess && state?.phase === 'play' && !state.sent) wrapped(() => action('guess', { mark: guess }));
+  if (guess && state?.phase === 'play' && !state.sent && !deadlinePassed(state)) {
+    wrapped(() => action('guess', { mark: guess }));
+  }
 };
-$('nextBtn').onclick = () => wrapped(() => action('ready'));
 
 /* Мини-карта: раскрытие */
 const mapPanel = $('guessPanel');
@@ -247,8 +247,9 @@ function renderTopBar(s) {
 
 function updatePlayStatus(s) {
   if (s.phase !== 'play') { $('playStatus').hidden = true; return; }
-  if (s.sent) { $('playStatus').hidden = false; $('playStatus').innerHTML = 'Ответ принят · ждём соперника'; }
-  else if (!s.ends) { $('playStatus').hidden = true; }
+  if (s.sent) { $('playStatus').hidden = false; $('playStatus').innerHTML = 'Ответ принят · ждём соперника.'; return; }
+  if (deadlinePassed(s)) { $('playStatus').hidden = false; $('playStatus').innerHTML = 'Время вышло'; return; }
+  if (!s.ends) { $('playStatus').hidden = true; }
 }
 
 function betweenHTML(s) {
@@ -264,13 +265,35 @@ function loadingErrorHTML(e) {
   return `<h2>Панорама недоступна</h2><p>${escapeHTML(e?.message || 'Не удалось открыть панораму.')}</p>
     <button class="btn btn-primary" data-action="skip">Заменить панораму</button>`;
 }
-function finishedHTML(s) {
-  const won = s.hp[s.seat - 1] > 0;
-  return `<div class="duel-badge" style="margin:0 auto 14px"><span class="vs">${won ? '🏆' : '✖'}</span></div>
-    <h2>${won ? 'Победа!' : 'Поражение'}</h2>
-    <p>${won ? 'Ты выиграл дуэль — Пермь осталась за тобой.' : 'Соперник оказался точнее. Реванш?'}</p>
-    <button class="btn btn-primary" data-action="again">Новая дуэль</button>
-    <button class="btn" data-action="menu">В меню</button>`;
+async function renderFinished(s) {
+  await loadMaps();
+  ensureResultMap();
+  const seat = s.seat, other = 3 - seat;
+  const won = s.hp[seat - 1] > 0;
+  const youName = (s.names && s.names[seat - 1]) || 'Ты';
+  const oppName = (s.names && s.names[other - 1]) || 'Соперник';
+  const winnerName = won ? youName : oppName;
+  const rt = $('resultTitle');
+  rt.textContent = (won ? 'Победа! ' : 'Поражение. ') + 'Победитель — ' + winnerName + '. Проиграл — ' + (won ? oppName : youName);
+  rt.className = won ? 'win' : 'lose';
+
+  const myScore = (s.scores && s.scores[seat - 1]) || 0;
+  const oppScore = (s.scores && s.scores[other - 1]) || 0;
+  const damage = Math.abs(myScore - oppScore);
+  const youD = guessDist(s, seat), oppD = guessDist(s, other);
+  $('resultPlayers').innerHTML =
+    rpHTML(oppName, oppScore, oppD, false, oppScore < myScore ? damage : 0) +
+    rpHTML(youName, myScore, youD, true, myScore < oppScore ? damage : 0);
+
+  const wantHint = (!s.ready && (s.want || 0) > 0) ? '<p class="rematch-hint">Соперник хочет реванш.</p>' : '';
+  const rematchBtn = s.ready
+    ? '<div class="rematch-wait">Ждём соперника</div>'
+    : '<button class="btn btn-primary" data-action="rematch">Реванш</button>';
+  $('resultActions').innerHTML = `
+    <div class="result-meta">HP: ${escapeHTML(youName)} ${s.hp[seat - 1]} — ${escapeHTML(oppName)} ${s.hp[other - 1]}</div>
+    ${wantHint}
+    <div class="result-buttons">${rematchBtn}<button class="btn" data-action="menu">В лобби</button></div>`;
+  drawResultMap(s);
 }
 
 function guessDist(s, seat) {
@@ -305,7 +328,10 @@ async function renderResult(s) {
   $('resultPlayers').innerHTML =
     rpHTML(oppName, oppScore, oppD, false, oppScore < myScore ? damage : 0) +
     rpHTML(youName, myScore, youD, true, myScore < oppScore ? damage : 0);
-  drawResultMap(s);
+  $('resultActions').innerHTML = s.ready
+    ? '<div class="rematch-wait">Ждём соперника</div>'
+    : '<button class="btn btn-primary" data-action="ready">Дальше</button>';
+    drawResultMap(s);
 }
 
 function drawResultMap(s) {
@@ -333,9 +359,20 @@ function drawResultMap(s) {
 
 async function render() {
   const s = state;
-  const key = s.n + '/' + s.phase;
+  const inLobby = s.phase === 'finished' && sessionStorage.getItem('duel-lobby') === room;
+  if (s.phase !== 'finished') sessionStorage.removeItem('duel-lobby');
+  const key = [s.n, s.phase, s.ready, s.want, inLobby].join('/');
   const changed = key !== shown;
 
+  if (inLobby) {
+    destroyPlayer(); loadedRound = null;
+    showScreen('game');
+    for (const id of ['resultOverlay','guessPanel','compass','playStatus']) $(id).hidden = true;
+    $('overlay').hidden = false;
+    if (changed) $('overlayContent').innerHTML = '<h2>Лобби дуэли</h2><p>' + s.names.map(escapeHTML).join(' · ') + '</p><button class="btn" data-action="invite">Скопировать ссылку</button>' +
+      (s.ready ? '<p>Ждём соперника</p>' : '<button class="btn btn-primary" data-action="rematch">Следующий матч</button>');
+    shown = key; return;
+  }
   if (s.phase === 'waiting') { showScreen('waiting'); shown = key; return; }
   if (!['between', 'loading', 'play', 'result', 'finished'].includes(s.phase)) { showScreen('entry'); shown = key; return; }
   showScreen('game');
@@ -345,7 +382,7 @@ async function render() {
 
   // Панель карты-ответа видна только во время игры
   $('guessPanel').hidden = s.phase !== 'play' || !s.target;
-  $('guessBtn').disabled = s.phase !== 'play' || s.sent || !guess;
+  $('guessBtn').disabled = s.phase !== 'play' || s.sent || !guess || deadlinePassed(s);
   updatePlayStatus(s);
 
   // Новая панорама для нового раунда
@@ -362,14 +399,15 @@ async function render() {
   }
 
   // Разбор фаз
-  $('resultOverlay').hidden = s.phase !== 'result';
+  $('resultOverlay').hidden = s.phase !== 'result' && s.phase !== 'finished';
   if (s.phase === 'result') {
     $('overlay').hidden = true;
     if (changed) { destroyPlayer(); await renderResult(s); }
   } else if (s.phase === 'finished') {
-    $('overlay').hidden = false;
-    if (changed) { destroyPlayer(); $('overlayContent').innerHTML = finishedHTML(s); }
+    $('overlay').hidden = true;
+    if (changed) { destroyPlayer(); await renderFinished(s); }
   } else if (s.phase === 'between') {
+    if (s.n === 0) { loadedRound = null; guess = null; lastSecond = null; }
     $('overlay').hidden = false;
     if (changed) $('overlayContent').innerHTML = betweenHTML(s);
   } else if (s.phase === 'loading') {
@@ -383,12 +421,19 @@ async function render() {
 }
 
 /* ===== Синхронизация ===== */
-setInterval(() => { if (room && state && state.phase !== 'finished') wrapped(() => action('poll')); }, 1000);
+setInterval(() => { if (room && state) wrapped(() => action('poll')); }, 1000);
 setInterval(() => {
-  if (!state || state.phase !== 'play' || !state.ends || state.sent) return;
-  const left = Math.max(0, Math.ceil((Date.parse(state.ends) - Date.now() - offset) / 1000));
+  if (!state || state.phase !== 'play' || !state.ends) return;
+  const leftMs = Date.parse(state.ends) - Date.now() - offset;
+  const left = Math.max(0, Math.ceil(leftMs / 1000));
+  if (leftMs <= 0) {
+    $('playStatus').hidden = false;
+    $('playStatus').innerHTML = 'Время вышло';
+    $('guessBtn').disabled = true;
+    return;
+  }
   $('playStatus').hidden = false;
-  $('playStatus').innerHTML = 'Соперник уже ответил · <b>' + left + ' с</b>';
+  $('playStatus').innerHTML = (state.sent ? 'Ответ принят. Осталось: <b>' : 'Соперник ответил. Осталось: <b>') + left + ' с</b>';
   if (lastSecond !== left) { signal(left ? 710 : 340, 0.06); lastSecond = left; }
 }, 100);
 

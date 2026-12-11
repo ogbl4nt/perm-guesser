@@ -168,6 +168,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 @keyframes spin { to { transform: rotate(360deg) } }
 
 /* Итог раунда */
+#resultOverlay { overflow-y: auto; align-items: safe center; grid-template-rows: minmax(min-content, 1fr) }
 .result-card { width: min(620px, 100%); padding: 20px; text-align: left; display: grid; gap: 14px }
 .result-card h2 { text-align: center; font-size: 24px; letter-spacing: -.03em }
 .result-card h2.win { color: var(--green) } .result-card h2.lose { color: var(--red-dark) }
@@ -181,8 +182,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .rp-score { font-size: 13px; color: var(--muted) }
 .rp-score b { color: var(--ink) }
 .rp.damage .rp-dist { color: var(--red-dark) }
-.result-actions { display: flex; justify-content: center }
+.result-actions { display: grid; gap: 10px; justify-items: center }
 .result-actions .btn { min-width: 220px }
+.result-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100% }
+.result-buttons .btn { min-width: 160px }
+.result-meta { font-size: 14px; font-weight: 700; color: var(--ink); text-align: center }
+.rematch-hint { font-size: 13px; color: var(--muted); text-align: center; margin: 0 }
+.rematch-wait { min-height: 44px; padding: 10px 18px; border-radius: 10px; font-size: 15px; font-weight: 650; color: var(--muted); background: #f6f8fa; border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; min-width: 160px }
 
 @media (max-width: 620px) {
   #hpPanel { width: min(190px, 46vw) }
@@ -191,6 +197,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
   #compass { display: none }
   .result-players { grid-template-columns: 1fr }
   .result-card { padding: 14px }
+  #resultMap { height: clamp(150px, 30dvh, 300px) }
 }
 
 @media (prefers-reduced-motion: reduce) {
